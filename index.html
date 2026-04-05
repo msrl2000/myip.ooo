@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Your IP</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cpath d='M512 64C264.576 64 64 264.577 64 512s200.576 448 448 448 448-200.576 448-448S759.424 64 512 64zM512 896c-212.078 0-384-171.923-384-384 0-212.077 171.922-384 384-384 212.077 0 384 171.923 384 384C896 724.077 724.077 896 512 896z'/%3E%3Cpath d='M352 256c-17.673 0-32 14.327-32 32l0 448c0 17.674 14.327 32 32 32s32-14.326 32-32L384 288C384 270.327 369.673 256 352 256z'/%3E%3Cpath d='M608 256 480 256c-17.673 0-32 14.326-32 32l0 448c0 17.674 14.327 32 32 32s32-14.326 32-32L512 576l96 0c88.366 0 160-71.635 160-160C768 327.634 696.366 256 608 256zM608 512l-96 0L512 320l96 0c53.02 0 96 42.98 96 96S661.02 512 608 512z'/%3E%3C/svg%3E">
+<style>
+  /* Style updates as previously provided */
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #f7f7f7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    min-height: 100vh;
+    justify-content: center;
+  }
+  .content-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  /* Style for the content div */
+  .content {
+    font-size: 3em; /* Set font size to 5em */
+    font-weight: bold; /* Make the font bold */
+    margin: 0 0 10px 0;
+  }
+  .copy-btn {
+    cursor: pointer;
+    padding: 20px 40px;
+    font-size: 1.5em;
+    margin: 0;
+    border: none;
+    background-color: #007bff;
+    color: white;
+    border-radius: 5px;
+    transition: background-color 0.3s;
+  }
+  .copy-btn:hover {
+    background-color: #0069d9;
+  }
+  .copied {
+    background-color: #28a745;
+  }
+  @media (max-width: 600px) {
+    .copy-btn {
+      font-size: 1em;
+      padding: 15px 30px;
+    }
+    /* Adjust content size on smaller screens */
+    .content {
+      font-size: 3em;
+    }
+  }
+  /* Style for the additional data */
+    .additional-data {
+      font-size: 1em; /* Smaller font size */
+      font-weight: normal; /* Non-bold text */
+      margin-top: 10px; /* Some space above the additional data */
+    }
+  .additional-data {
+      font-size: 1em;
+      font-weight: normal;
+      margin-top: 10px;
+    }
+
+   /* Style for the data table */
+  .data-table {
+    border-collapse: collapse;
+    width: 80%;
+    margin: 10px auto;
+  }
+
+  .data-table td, .data-table th {
+    border: 1px solid #ddd;
+    padding: 8px;
+    font-size: 1.2em; /* Increased font size for table content */
+    font-weight: bold; /* Make table content stronger */
+  }
+
+  .data-table tr:nth-child(even){background-color: #f2f2f2;}
+
+  .data-table th {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    text-align: center; /* Centered table headings */
+    background-color: #4CAF50;
+    color: white;
+  }  </style>
+</head>
+<body>
+
+<div class="content-container" id="content-container"></div>
+
+<script>
+function fetchAndDisplayContent(urls) {
+  urls.forEach(url => {
+    fetch(url)
+      .then(response => {
+        if (!response.ok) {
+          throw new Error('Network response was not ok ' + response.statusText);
+        }
+        return response.json();
+      })
+      .then(data => {
+        // Cloudflare Radar endpoints return JSON with ip_address, country, asn, etc.
+        const ip = data.ip_address || 'Unknown';
+
+        const additionalDataURL = 'https://speed.cloudflare.com/meta';
+        return fetch(additionalDataURL)
+          .then(response => response.json())
+          .then(additionalData => {
+            return { ip, radarData: data, additionalData };
+          });
+      })
+      .then(({ ip, radarData, additionalData }) => {
+        const copyBtn = document.createElement('button');
+        copyBtn.innerText = 'Copy';
+        copyBtn.className = 'copy-btn';
+        copyBtn.onclick = function() {
+          copyToClipboard(ip, copyBtn);
+        };
+
+        const ipDiv = document.createElement('div');
+        ipDiv.className = 'content';
+        ipDiv.innerText = `IP: ${ip}`;
+
+        const additionalDataDiv = document.createElement('div');
+        additionalDataDiv.className = 'content additional-data';
+
+        // Create and fill the table (Radar JSON: country, asn; meta for ISP)
+        const table = document.createElement('table');
+        table.className = 'data-table';
+        const thead = table.createTHead();
+        const tbody = table.createTBody();
+        const headerRow = thead.insertRow();
+        ['Country', 'ASN', 'ISP'].forEach(text => {
+          const th = document.createElement('th');
+          th.innerText = text;
+          headerRow.appendChild(th);
+        });
+
+        const row = tbody.insertRow();
+        const countryCell = row.insertCell();
+        countryCell.innerText = (radarData && radarData.country) || additionalData.country || 'N/A';
+
+        const asnCell = row.insertCell();
+        asnCell.innerText = (radarData && radarData.asn) != null ? String(radarData.asn) : (additionalData.asn || 'N/A');
+
+        const ispCell = row.insertCell();
+        ispCell.innerText = additionalData.asOrganization || 'N/A';
+
+        additionalDataDiv.appendChild(table);
+
+        const container = document.getElementById('content-container');
+        container.appendChild(ipDiv);
+        container.appendChild(copyBtn);
+        container.appendChild(additionalDataDiv);
+      })
+      .catch(error => console.error('Fetching error: ', error));
+  });
+}
+
+function copyToClipboard(content, btnElement) {
+  const textarea = document.createElement('textarea');
+  textarea.value = content;
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  document.body.removeChild(textarea);
+
+  btnElement.classList.add('copied');
+  btnElement.textContent = 'Copied!';
+  
+  setTimeout(() => {
+    btnElement.classList.remove('copied');
+    btnElement.textContent = 'Copy';
+  }, 2000);
+}
+
+const urls = [
+  'https://ipv6-check-perf.radar.cloudflare.com/',
+  'https://ip-check-perf.radar.cloudflare.com/'
+];
+
+window.onload = () => fetchAndDisplayContent(urls);
+</script>
+
+</body>
+</html>
