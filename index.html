@@ -1,196 +1,480 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Your IP</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>myip.ooo</title>
+<link rel="preconnect" href="https://ipv4-check-perf.radar.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://ipv6-check-perf.radar.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://speed.cloudflare.com" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cpath d='M512 64C264.576 64 64 264.577 64 512s200.576 448 448 448 448-200.576 448-448S759.424 64 512 64zM512 896c-212.078 0-384-171.923-384-384 0-212.077 171.922-384 384-384 212.077 0 384 171.923 384 384C896 724.077 724.077 896 512 896z'/%3E%3Cpath d='M352 256c-17.673 0-32 14.327-32 32l0 448c0 17.674 14.327 32 32 32s32-14.326 32-32L384 288C384 270.327 369.673 256 352 256z'/%3E%3Cpath d='M608 256 480 256c-17.673 0-32 14.326-32 32l0 448c0 17.674 14.327 32 32 32s32-14.326 32-32L512 576l96 0c88.366 0 160-71.635 160-160C768 327.634 696.366 256 608 256zM608 512l-96 0L512 320l96 0c53.02 0 96 42.98 96 96S661.02 512 608 512z'/%3E%3C/svg%3E">
 <style>
-  /* Style updates as previously provided */
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --border: #e3e8ef;
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+    --text: #0f172a;
+    --muted: #64748b;
+    --v4-bg: #eef5ff;
+    --v4-fg: #1d4ed8;
+    --v6-bg: #f3f0ff;
+    --v6-fg: #5b21b6;
+    --btn-bg: #f8fafc;
+    --btn-border: #dce3ec;
+    --btn-hover: #eef2f7;
+    --btn-fg: #334155;
+    --sep: #cbd5e1;
+    --ok-bg: #ecfdf5;
+    --ok-fg: #047857;
+    --ok-border: #a7f3d0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b0f14;
+      --card: #121821;
+      --border: #232d3b;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.25);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --v4-bg: rgba(59, 130, 246, 0.16);
+      --v4-fg: #60a5fa;
+      --v6-bg: rgba(167, 139, 250, 0.16);
+      --v6-fg: #c4b5fd;
+      --btn-bg: #18202c;
+      --btn-border: #2b3646;
+      --btn-hover: #212b3b;
+      --btn-fg: #cbd5e1;
+      --sep: #3b4758;
+      --ok-bg: rgba(16, 185, 129, 0.15);
+      --ok-fg: #34d399;
+      --ok-border: rgba(16, 185, 129, 0.35);
+    }
+  }
+  * { box-sizing: border-box; }
   body {
-    font-family: Arial, sans-serif;
     margin: 0;
-    padding: 0;
-    background: #f7f7f7;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
     min-height: 100vh;
-    justify-content: center;
-  }
-  .content-container {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    margin-bottom: 20px;
+    padding: 24px 16px;
+    -webkit-font-smoothing: antialiased;
   }
-  /* Style for the content div */
-  .content {
-    font-size: 3em; /* Set font size to 5em */
-    font-weight: bold; /* Make the font bold */
-    margin: 0 0 10px 0;
+  main {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 2px;
+  }
+  .brand {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--muted);
+  }
+  .brand strong {
+    color: var(--text);
+    font-weight: 700;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    line-height: 1.4;
+  }
+  .badge.v4 { background: var(--v4-bg); color: var(--v4-fg); }
+  .badge.v6 { background: var(--v6-bg); color: var(--v6-fg); }
   .copy-btn {
+    appearance: none;
+    border: 1px solid var(--btn-border);
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     cursor: pointer;
-    padding: 20px 40px;
-    font-size: 1.5em;
-    margin: 0;
-    border: none;
-    background-color: #007bff;
-    color: white;
-    border-radius: 5px;
-    transition: background-color 0.3s;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
   }
-  .copy-btn:hover {
-    background-color: #0069d9;
+  .copy-btn:hover { background: var(--btn-hover); }
+  .copy-btn.copied {
+    background: var(--ok-bg);
+    color: var(--ok-fg);
+    border-color: var(--ok-border);
   }
-  .copied {
-    background-color: #28a745;
+  .ip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-size: clamp(18px, 4.4vw, 28px);
+    line-height: 1.25;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  @media (max-width: 600px) {
-    .copy-btn {
-      font-size: 1em;
-      padding: 15px 30px;
-    }
-    /* Adjust content size on smaller screens */
-    .content {
-      font-size: 3em;
-    }
+  .ip.v6 {
+    font-size: clamp(14px, 3.85vw, 24px);
   }
-  /* Style for the additional data */
-    .additional-data {
-      font-size: 1em; /* Smaller font size */
-      font-weight: normal; /* Non-bold text */
-      margin-top: 10px; /* Some space above the additional data */
-    }
-  .additional-data {
-      font-size: 1em;
-      font-weight: normal;
-      margin-top: 10px;
-    }
-
-   /* Style for the data table */
-  .data-table {
-    border-collapse: collapse;
-    width: 80%;
-    margin: 10px auto;
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    font-size: 13.5px;
+    color: var(--muted);
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
   }
-
-  .data-table td, .data-table th {
-    border: 1px solid #ddd;
-    padding: 8px;
-    font-size: 1.2em; /* Increased font size for table content */
-    font-weight: bold; /* Make table content stronger */
+  .meta .dot {
+    color: var(--sep);
+    user-select: none;
   }
-
-  .data-table tr:nth-child(even){background-color: #f2f2f2;}
-
-  .data-table th {
-    padding-top: 12px;
-    padding-bottom: 12px;
-    text-align: center; /* Centered table headings */
-    background-color: #4CAF50;
-    color: white;
-  }  </style>
+  .meta .isp {
+    color: var(--text);
+    font-weight: 500;
+  }
+  @media (max-width: 480px) {
+    body { padding: 20px 14px; }
+    .card { padding: 16px 16px; border-radius: 14px; gap: 10px; }
+    .ip { font-size: clamp(18px, 5.2vw, 24px); }
+    .card { padding-left: 12px; padding-right: 12px; }
+    /* Sized so a full 39-char IPv6 fits on one line at 360px and 390px. */
+    .ip.v6 { font-size: clamp(11px, 3.6vw, 16px); white-space: nowrap; text-overflow: clip; }
+    .meta { font-size: 12.5px; padding-top: 9px; }
+  }
+  .copy-btn[hidden] { display: none; }
+  .copy-btn .ico-check { display: none; }
+  .copy-btn.copied .ico-copy { display: none; }
+  .copy-btn.copied .ico-check { display: inline; }
+  .ip.pending, .ip.unavailable {
+    color: var(--muted);
+    font-weight: 500;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    letter-spacing: 0;
+  }
+  .meta[hidden] { display: none; }
+  .meta .pending { opacity: 0.6; }
+</style>
 </head>
 <body>
+<main>
+  <header>
+    <div class="brand"><strong>myip</strong>.ooo</div>
+  </header>
 
-<div class="content-container" id="content-container"></div>
+  <section class="card" id="slot-ipv4" data-version="IPv4" aria-label="IPv4">
+    <div class="card-top">
+      <span class="badge v4">IPv4</span>
+      <button class="copy-btn" type="button" hidden>
+        <svg class="ico-copy" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <svg class="ico-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span class="copy-label">Copy</span>
+      </button>
+    </div>
+    <div class="ip pending">Detecting…</div>
+    <div class="meta" hidden>
+      <span class="c-country pending">…</span>
+      <span class="dot">·</span>
+      <span class="c-asn pending">…</span>
+      <span class="dot">·</span>
+      <span class="isp c-isp pending">…</span>
+    </div>
+  </section>
 
+  <section class="card" id="slot-ipv6" data-version="IPv6" aria-label="IPv6">
+    <div class="card-top">
+      <span class="badge v6">IPv6</span>
+      <button class="copy-btn" type="button" hidden>
+        <svg class="ico-copy" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <svg class="ico-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        <span class="copy-label">Copy</span>
+      </button>
+    </div>
+    <div class="ip v6 pending">Detecting…</div>
+    <div class="meta" hidden>
+      <span class="c-country pending">…</span>
+      <span class="dot">·</span>
+      <span class="c-asn pending">…</span>
+      <span class="dot">·</span>
+      <span class="isp c-isp pending">…</span>
+    </div>
+  </section>
+</main>
 <script>
-function fetchAndDisplayContent(urls) {
-  urls.forEach(url => {
-    fetch(url)
-      .then(response => {
-        if (!response.ok) {
-          throw new Error('Network response was not ok ' + response.statusText);
-        }
-        return response.json();
+(function () {
+  'use strict';
+
+  var TIMEOUT_MS = 3000;
+  var META_WAIT_MS = 1500;
+  var CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+  var CACHE_PREFIX = 'myip.ooo:asn:';
+
+  var ENDPOINTS = {
+    IPv4: { radar: 'https://ipv4-check-perf.radar.cloudflare.com/', fallback: 'https://ipv4.icanhazip.com/' },
+    IPv6: { radar: 'https://ipv6-check-perf.radar.cloudflare.com/', fallback: 'https://ipv6.icanhazip.com/' }
+  };
+
+  function fetchWithTimeout(url, asJson) {
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, TIMEOUT_MS);
+    return fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return asJson ? res.json() : res.text();
       })
-      .then(data => {
-        // Cloudflare Radar endpoints return JSON with ip_address, country, asn, etc.
-        const ip = data.ip_address || 'Unknown';
+      .then(function (v) { clearTimeout(timer); return v; },
+            function (e) { clearTimeout(timer); throw e; });
+  }
 
-        const additionalDataURL = 'https://speed.cloudflare.com/meta';
-        return fetch(additionalDataURL)
-          .then(response => response.json())
-          .then(additionalData => {
-            return { ip, radarData: data, additionalData };
-          });
+  function detectVersion(ip) {
+    if (typeof ip !== 'string') return null;
+    ip = ip.trim();
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return 'IPv4';
+    if (ip.indexOf(':') !== -1 && /^[0-9a-f:.]+$/i.test(ip)) return 'IPv6';
+    return null;
+  }
+
+  function slot(version) {
+    var el = document.getElementById(version === 'IPv4' ? 'slot-ipv4' : 'slot-ipv6');
+    return {
+      ip: el.querySelector('.ip'),
+      meta: el.querySelector('.meta'),
+      btn: el.querySelector('.copy-btn'),
+      country: el.querySelector('.c-country'),
+      asn: el.querySelector('.c-asn'),
+      isp: el.querySelector('.c-isp')
+    };
+  }
+
+  function setCell(cell, value) {
+    cell.classList.remove('pending');
+    cell.textContent = (value === null || value === undefined || value === '') ? 'N/A' : String(value);
+  }
+
+  function setAsn(cell, asn) {
+    if (asn === null || asn === undefined || asn === '') { setCell(cell, null); return; }
+    setCell(cell, 'AS' + String(asn).replace(/^AS/i, ''));
+  }
+
+  // ---- ISP cache (localStorage, 7-day TTL) ----
+  function cacheGet(asn) {
+    try {
+      var raw = localStorage.getItem(CACHE_PREFIX + asn);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj || !obj.name || !obj.ts || Date.now() - obj.ts > CACHE_TTL_MS) return null;
+      return obj.name;
+    } catch (e) { return null; }
+  }
+  function cacheSet(asn, name) {
+    try { localStorage.setItem(CACHE_PREFIX + asn, JSON.stringify({ name: name, ts: Date.now() })); } catch (e) {}
+  }
+
+  // ---- meta (single shared call) ----
+  var metaResult = null;
+  var metaDone = false;
+  var metaWaiters = [];
+  function onMeta(cb) {
+    if (metaDone) cb(metaResult); else metaWaiters.push(cb);
+  }
+  function finishMeta(m) {
+    metaResult = m; metaDone = true;
+    var w = metaWaiters; metaWaiters = [];
+    w.forEach(function (cb) { cb(m); });
+  }
+
+  function ripeName(asn) {
+    return fetchWithTimeout('https://stat.ripe.net/data/as-overview/data.json?resource=AS' + encodeURIComponent(asn), true)
+      .then(function (d) {
+        var holder = d && d.data && d.data.holder;
+        return holder ? String(holder) : null;
       })
-      .then(({ ip, radarData, additionalData }) => {
-        const copyBtn = document.createElement('button');
-        copyBtn.innerText = 'Copy';
-        copyBtn.className = 'copy-btn';
-        copyBtn.onclick = function() {
-          copyToClipboard(ip, copyBtn);
-        };
+      .catch(function () { return null; });
+  }
 
-        const ipDiv = document.createElement('div');
-        ipDiv.className = 'content';
-        ipDiv.innerText = `IP: ${ip}`;
+  function resolveIsp(s, asn) {
+    if (asn === null || asn === undefined || asn === '') { setCell(s.isp, null); return; }
+    var key = String(asn);
 
-        const additionalDataDiv = document.createElement('div');
-        additionalDataDiv.className = 'content additional-data';
+    var cached = cacheGet(key);
+    if (cached) { setCell(s.isp, cached); return; }
 
-        // Create and fill the table (Radar JSON: country, asn; meta for ISP)
-        const table = document.createElement('table');
-        table.className = 'data-table';
-        const thead = table.createTHead();
-        const tbody = table.createTBody();
-        const headerRow = thead.insertRow();
-        ['Country', 'ASN', 'ISP'].forEach(text => {
-          const th = document.createElement('th');
-          th.innerText = text;
-          headerRow.appendChild(th);
+    var finished = false;
+    function use(name) {
+      if (finished) return;
+      finished = true;
+      if (name) cacheSet(key, name);
+      setCell(s.isp, name);
+    }
+
+    // Give the parallel meta call a short window before falling back to RIPEstat.
+    var graceTimer = setTimeout(function () {
+      if (finished) return;
+      ripeName(key).then(function (name) { if (name) use(name); else if (metaDone) use(null); });
+    }, META_WAIT_MS);
+
+    onMeta(function (meta) {
+      clearTimeout(graceTimer);
+      if (finished) return;
+      if (meta && meta.asOrganization && meta.asn != null && Number(meta.asn) === Number(key)) {
+        use(String(meta.asOrganization));
+        return;
+      }
+      ripeName(key).then(function (name) {
+        if (name) { use(name); return; }
+        if (meta && meta.asOrganization && meta.asn != null && Number(meta.asn) === Number(key)) use(String(meta.asOrganization));
+        else use(null);
+      });
+    });
+  }
+
+  function renderOk(version, ip, country, asn) {
+    var s = slot(version);
+    s.ip.classList.remove('pending', 'unavailable');
+    s.ip.textContent = ip;
+    s.btn.hidden = false;
+    s.btn.disabled = false;
+    s.btn.onclick = function () { copyToClipboard(ip, s.btn); };
+    s.meta.hidden = false;
+    setCell(s.country, country);
+    setAsn(s.asn, asn);
+    if (asn !== null && asn !== undefined && asn !== '') {
+      s.isp.classList.add('pending');
+      resolveIsp(s, asn);
+    } else {
+      setCell(s.isp, null);
+    }
+  }
+
+  function renderUnavailable(version) {
+    var s = slot(version);
+    s.ip.classList.remove('pending');
+    s.ip.classList.add('unavailable');
+    s.ip.textContent = 'Not available';
+    s.btn.hidden = true;
+    s.btn.disabled = true;
+    s.btn.onclick = null;
+    s.meta.hidden = true;
+  }
+
+  function handleRadar(version, data) {
+    var ip = data && typeof data.ip_address === 'string' ? data.ip_address.trim() : '';
+    var reported = data && data.ip_version;
+    var detected = detectVersion(ip);
+    if (!ip || detected !== version || (reported && reported !== version)) throw new Error('Unexpected IP family');
+    renderOk(version, ip, data.country, data.asn);
+  }
+
+  function handleFallback(version) {
+    return fetchWithTimeout(ENDPOINTS[version].fallback, false).then(function (text) {
+      var ip = String(text || '').trim();
+      if (detectVersion(ip) !== version) throw new Error('Unexpected IP family');
+      // Fill country/ASN from meta only if meta saw exactly this IP.
+      return new Promise(function (resolve) {
+        var done = false;
+        var t = setTimeout(function () { if (!done) { done = true; renderOk(version, ip, null, null); resolve(); } }, META_WAIT_MS);
+        onMeta(function (meta) {
+          if (done) return;
+          done = true; clearTimeout(t);
+          if (meta && meta.clientIp && String(meta.clientIp).trim() === ip) renderOk(version, ip, meta.country, meta.asn);
+          else renderOk(version, ip, null, null);
+          resolve();
         });
+      });
+    });
+  }
 
-        const row = tbody.insertRow();
-        const countryCell = row.insertCell();
-        countryCell.innerText = (radarData && radarData.country) || additionalData.country || 'N/A';
+  function loadSlot(version) {
+    return fetchWithTimeout(ENDPOINTS[version].radar, true)
+      .then(function (data) { handleRadar(version, data); })
+      .catch(function () {
+        return handleFallback(version).catch(function () { renderUnavailable(version); });
+      });
+  }
 
-        const asnCell = row.insertCell();
-        asnCell.innerText = (radarData && radarData.asn) != null ? String(radarData.asn) : (additionalData.asn || 'N/A');
+  function copyFallback(content) {
+    var textarea = document.createElement('textarea');
+    textarea.value = content;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(textarea);
+    return ok;
+  }
 
-        const ispCell = row.insertCell();
-        ispCell.innerText = additionalData.asOrganization || 'N/A';
+  function markCopied(btn) {
+    var label = btn.querySelector('.copy-label');
+    btn.classList.add('copied');
+    label.textContent = 'Copied';
+    clearTimeout(btn._t);
+    btn._t = setTimeout(function () {
+      btn.classList.remove('copied');
+      label.textContent = 'Copy';
+    }, 2000);
+  }
 
-        additionalDataDiv.appendChild(table);
+  function copyToClipboard(content, btn) {
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(content).then(function () { markCopied(btn); },
+        function () { if (copyFallback(content)) markCopied(btn); });
+    } else if (copyFallback(content)) {
+      markCopied(btn);
+    }
+  }
 
-        const container = document.getElementById('content-container');
-        container.appendChild(ipDiv);
-        container.appendChild(copyBtn);
-        container.appendChild(additionalDataDiv);
-      })
-      .catch(error => console.error('Fetching error: ', error));
-  });
-}
+  function start() {
+    // Three requests in parallel: IPv4 Radar, IPv6 Radar, and one meta call.
+    fetchWithTimeout('https://speed.cloudflare.com/meta', true).then(
+      function (m) { finishMeta(m); },
+      function () { finishMeta(null); }
+    );
+    loadSlot('IPv4');
+    loadSlot('IPv6');
+  }
 
-function copyToClipboard(content, btnElement) {
-  const textarea = document.createElement('textarea');
-  textarea.value = content;
-  document.body.appendChild(textarea);
-  textarea.select();
-  document.execCommand('copy');
-  document.body.removeChild(textarea);
-
-  btnElement.classList.add('copied');
-  btnElement.textContent = 'Copied!';
-  
-  setTimeout(() => {
-    btnElement.classList.remove('copied');
-    btnElement.textContent = 'Copy';
-  }, 2000);
-}
-
-const urls = [
-  'https://ipv6-check-perf.radar.cloudflare.com/',
-  'https://ip-check-perf.radar.cloudflare.com/'
-];
-
-window.onload = () => fetchAndDisplayContent(urls);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
 </script>
-
 </body>
 </html>
