@@ -253,7 +253,7 @@
   function fetchWithTimeout(url, asJson) {
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, TIMEOUT_MS);
-    return fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: 'no-store' })
+    return fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return asJson ? res.json() : res.text();
@@ -262,10 +262,21 @@
             function (e) { clearTimeout(timer); throw e; });
   }
 
+  function isValidIPv4(ip) {
+    var parts = ip.split('.');
+    if (parts.length !== 4) return false;
+    for (var i = 0; i < 4; i++) {
+      if (!/^(0|[1-9]\d{0,2})$/.test(parts[i])) return false;
+      var n = Number(parts[i]);
+      if (n < 0 || n > 255) return false;
+    }
+    return true;
+  }
+
   function detectVersion(ip) {
     if (typeof ip !== 'string') return null;
     ip = ip.trim();
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return 'IPv4';
+    if (isValidIPv4(ip)) return 'IPv4';
     if (ip.indexOf(':') !== -1 && /^[0-9a-f:.]+$/i.test(ip)) return 'IPv6';
     return null;
   }
@@ -287,20 +298,61 @@
     cell.textContent = (value === null || value === undefined || value === '') ? 'N/A' : String(value);
   }
 
+  function normalizeAsn(asn) {
+    if (asn === null || asn === undefined) return null;
+    var s = String(asn).trim().replace(/^AS/i, '');
+    if (!/^\d{1,10}$/.test(s)) return null;
+    var n = Number(s);
+    if (!isFinite(n) || n < 1 || n > 4294967295) return null;
+    return String(n);
+  }
+
   function setAsn(cell, asn) {
-    if (asn === null || asn === undefined || asn === '') { setCell(cell, null); return; }
-    setCell(cell, 'AS' + String(asn).replace(/^AS/i, ''));
+    var num = normalizeAsn(asn);
+    if (!num) { setCell(cell, null); return; }
+    setCell(cell, 'AS' + num);
   }
 
   // ---- ISP cache (localStorage, 7-day TTL) ----
-  function cacheGet(asn) {
+  function cacheRemove(key) {
+    try { localStorage.removeItem(key); } catch (e) {}
+  }
+  function cachePrune() {
     try {
-      var raw = localStorage.getItem(CACHE_PREFIX + asn);
+      var now = Date.now();
+      var toRemove = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf(CACHE_PREFIX) !== 0) continue;
+        try {
+          var obj = JSON.parse(localStorage.getItem(k));
+          if (!obj || !obj.name || typeof obj.ts !== 'number' || now - obj.ts > CACHE_TTL_MS) {
+            toRemove.push(k);
+          }
+        } catch (e) {
+          toRemove.push(k);
+        }
+      }
+      for (var j = 0; j < toRemove.length; j++) {
+        localStorage.removeItem(toRemove[j]);
+      }
+    } catch (e) {}
+  }
+  function cacheGet(asn) {
+    var k = CACHE_PREFIX + asn;
+    try {
+      var raw = localStorage.getItem(k);
       if (!raw) return null;
       var obj = JSON.parse(raw);
-      if (!obj || !obj.name || !obj.ts || Date.now() - obj.ts > CACHE_TTL_MS) return null;
+      if (!obj || !obj.name || typeof obj.ts !== 'number' || Date.now() - obj.ts > CACHE_TTL_MS) {
+        cacheRemove(k);
+        return null;
+      }
       return obj.name;
-    } catch (e) { return null; }
+    } catch (e) {
+      cacheRemove(k);
+      return null;
+    }
   }
   function cacheSet(asn, name) {
     try { localStorage.setItem(CACHE_PREFIX + asn, JSON.stringify({ name: name, ts: Date.now() })); } catch (e) {}
@@ -320,7 +372,9 @@
   }
 
   function ripeName(asn) {
-    return fetchWithTimeout('https://stat.ripe.net/data/as-overview/data.json?resource=AS' + encodeURIComponent(asn), true)
+    var num = normalizeAsn(asn);
+    if (!num) return Promise.resolve(null);
+    return fetchWithTimeout('https://stat.ripe.net/data/as-overview/data.json?resource=AS' + encodeURIComponent(num), true)
       .then(function (d) {
         var holder = d && d.data && d.data.holder;
         return holder ? String(holder) : null;
@@ -329,8 +383,8 @@
   }
 
   function resolveIsp(s, asn) {
-    if (asn === null || asn === undefined || asn === '') { setCell(s.isp, null); return; }
-    var key = String(asn);
+    var key = normalizeAsn(asn);
+    if (!key) { setCell(s.isp, null); return; }
 
     var cached = cacheGet(key);
     if (cached) { setCell(s.isp, cached); return; }
@@ -463,6 +517,7 @@
   }
 
   function start() {
+    cachePrune();
     // Three requests in parallel: IPv4 Radar, IPv6 Radar, and one meta call.
     fetchWithTimeout('https://speed.cloudflare.com/meta', true).then(
       function (m) { finishMeta(m); },
